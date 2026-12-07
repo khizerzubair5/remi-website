@@ -70,7 +70,7 @@ async function fetchWaitlistPublic() {
 }
 
 // On page load: if already signed up, skip the form and show success state
-if (localStorage.getItem('remi_signed_up')) {
+if (localStorage.getItem('remi_signed_up_spring27')) {
   form.style.display = 'none';
   success.style.display = 'block';
   showNamesAfterSignup();
@@ -184,12 +184,14 @@ form.addEventListener('submit', async (e) => {
       body: JSON.stringify({ name, email, phone: normalizedPhone }),
     });
 
-    const data = await res.json();
+    // Errors (e.g. a 404 or a server crash page) may not be JSON — don't let
+    // the parse failure replace the real error with a cryptic message.
+    const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
       // Already on the waitlist — treat as success on a different browser
       if (res.status === 409) {
-        localStorage.setItem('remi_signed_up', 'true');
+        localStorage.setItem('remi_signed_up_spring27', 'true');
         form.style.display = 'none';
         success.style.display = 'block';
         showNamesAfterSignup();
@@ -199,7 +201,12 @@ form.addEventListener('submit', async (e) => {
     }
 
     // Success — hide form, show confirmation + names list
-    localStorage.setItem('remi_signed_up', 'true');
+    localStorage.setItem('remi_signed_up_spring27', 'true');
+    if (window.va) {
+      let src = 'direct';
+      try { src = localStorage.getItem('remi_src') || 'direct'; } catch (e) {}
+      window.va('event', { name: 'waitlist_signup', data: { src } });
+    }
     form.style.display = 'none';
     success.style.display = 'block';
     showNamesAfterSignup();
@@ -209,3 +216,28 @@ form.addEventListener('submit', async (e) => {
     setLoading(false);
   }
 });
+
+// ── Source tracking (QR fliers etc.) ─────────────────────────
+// Remember ?src= from the landing URL and pass it on to the onboarding links.
+(function trackSource() {
+  let src = null;
+  try {
+    const param = new URLSearchParams(location.search).get('src');
+    if (param) {
+      src = param.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
+      if (src) localStorage.setItem('remi_src', src);
+    } else {
+      src = localStorage.getItem('remi_src');
+    }
+  } catch (e) {}
+  document.querySelectorAll('a[href^="https://onboard.get-remi.com"]').forEach(a => {
+    if (src) {
+      const url = new URL(a.href);
+      url.searchParams.set('src', src);
+      a.href = url.toString();
+    }
+    a.addEventListener('click', () => {
+      if (window.va) window.va('event', { name: 'onboard_click', data: { src: src || 'direct' } });
+    });
+  });
+})();

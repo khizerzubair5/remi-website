@@ -604,7 +604,13 @@ p { line-height: 1.6; }
   word-break: break-word;
 }
 
-.msg-bubble p { line-height: 1.5; }
+.msg-bubble p { line-height: 1.45; }
+.msg-bubble p.msg-gap { margin-top: 0.85em; }
+.msg-bubble u {
+  text-decoration: underline;
+  text-decoration-color: rgba(255,255,255,0.55);
+  text-underline-offset: 2px;
+}
 
 /* Progress bar at bottom of phone screen */
 .phone-progress {

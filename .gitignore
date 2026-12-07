@@ -10,3 +10,7 @@ Thumbs.db
 
 # Node (if packages are ever added)
 node_modules/
+
+# Vercel CLI (local link + pulled secrets)
+.vercel/
+.env*
